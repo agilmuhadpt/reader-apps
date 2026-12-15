@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>iOS Reader Apps — MarkRead &amp; HTMLView</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #111827;
+        --border: #1e293b;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: calc(32px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));
+    }
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    h1 { font-size: 1.9rem; margin: 0 0 8px; }
+    p { color: var(--muted); line-height: 1.6; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .card {
+      display: block;
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      text-decoration: none;
+      color: inherit;
+    }
+    .card:hover { border-color: #38bdf8; }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .md { background: #e0f2fe; color: #0369a1; }
+    .html { background: #ffe4e6; color: #be123c; }
+    .card h2 { margin: 0 0 6px; font-size: 1.2rem; }
+    .card p { margin: 0; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>iOS Reader PWAs</h1>
+    <p>Open either app in <strong>Safari</strong> on iPhone or iPad, then tap <strong>Share → Add to Home Screen</strong> to install it as a standalone offline app.</p>
+    <div class="grid">
+      <a class="card" href="./markread/">
+        <span class="badge md">Markdown (.md)</span>
+        <h2>MarkRead</h2>
+        <p>Read and edit Markdown files with Table of Contents, live preview, and offline Recent Files.</p>
+      </a>
+      <a class="card" href="./htmlview/">
+        <span class="badge html">HTML (.html)</span>
+        <h2>HTMLView</h2>
+        <p>Open HTML files in a sandboxed preview, inspect DOM/meta/links, test mobile/tablet viewports, and edit source live.</p>
+      </a>
+    </div>
+  </main>
+</body>
+</html>

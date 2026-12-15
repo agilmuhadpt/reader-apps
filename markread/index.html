@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
+  <title>MarkRead — Markdown Reader</title>
+
+  <!-- iOS PWA Configuration -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MarkRead">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Swipeable Navigation Drawer (Outline + Recent Files) -->
+  <dialog class="Drawer" id="drawer" aria-label="Document outline and recent files">
+    <div class="Drawer-scroller">
+      <nav class="Drawer-sheet" aria-label="Navigation">
+        <div class="drawer-header">
+          <div class="drawer-brand">
+            <span class="brand-badge" aria-hidden="true">M↓</span>
+            <span>MarkRead</span>
+          </div>
+          <button type="button" id="drawer-close" class="icon-btn" aria-label="Close menu" autofocus>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="drawer-body">
+          <section class="drawer-section">
+            <h2 class="drawer-section-title">Outline</h2>
+            <ul id="toc-list" class="toc-list"></ul>
+            <p id="toc-empty" class="drawer-empty" hidden>No headings in this document.</p>
+          </section>
+
+          <section class="drawer-section">
+            <div class="drawer-section-head">
+              <h2 class="drawer-section-title">Recent Files</h2>
+              <button type="button" id="clear-recent-btn" class="text-btn" hidden>Clear</button>
+            </div>
+            <ul id="recent-list" class="recent-list"></ul>
+            <p id="recent-empty" class="drawer-empty">No recent files yet.</p>
+          </section>
+        </div>
+      </nav>
+    </div>
+  </dialog>
+
+  <!-- Paste Markdown Modal -->
+  <dialog id="paste-dialog" class="modal-dialog" aria-labelledby="paste-dialog-title">
+    <form method="dialog" class="modal-card" id="paste-form">
+      <div class="modal-header">
+        <h2 id="paste-dialog-title">Paste Markdown</h2>
+        <button type="submit" value="cancel" class="icon-btn" aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <label class="field-label" for="paste-title-input">Document title</label>
+      <input id="paste-title-input" type="text" class="text-input" placeholder="Untitled.md" value="Pasted-Note.md">
+      <label class="field-label" for="paste-textarea">Markdown content</label>
+      <textarea id="paste-textarea" class="textarea-input" rows="10" placeholder="# Hello World&#10;&#10;Paste or type Markdown here..."></textarea>
+      <div class="modal-actions">
+        <button type="submit" value="cancel" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="paste-render-btn" class="btn btn-primary">Read Document</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Top App Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button type="button" id="drawer-open" class="icon-btn" aria-label="Menu" aria-expanded="false" aria-controls="drawer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/></svg>
+      </button>
+      <div class="doc-meta">
+        <span id="doc-title" class="doc-title">Welcome.md</span>
+        <span id="doc-stats" class="doc-stats">0 words · 1 min read</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <input id="file-input" type="file" accept=".md,.markdown,.mdown,.mkd,.txt,text/markdown,text/plain" hidden>
+      <button type="button" id="open-file-btn" class="btn btn-primary btn-sm">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+        <span>Open</span>
+      </button>
+      <button type="button" id="edit-toggle-btn" class="icon-btn" aria-label="Edit Markdown" aria-pressed="false" title="Edit Markdown">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg>
+      </button>
+      <button type="button" id="save-file-btn" class="icon-btn" aria-label="Save Markdown" title="Save / Download .md" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
+      </button>
+      <button type="button" id="paste-btn" class="icon-btn" aria-label="Paste Markdown" title="Paste Markdown">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+      </button>
+      <button type="button" id="settings-toggle-btn" class="icon-btn" aria-label="Reading settings" aria-expanded="false" aria-controls="settings-bar" title="Reading settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>
+      </button>
+      <button type="button" id="theme-toggle-btn" class="icon-btn theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+        <span class="theme-icon-light" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        </span>
+        <span class="theme-icon-dark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Collapsible Reading Settings Bar -->
+  <div id="settings-bar" class="settings-bar" hidden>
+    <div class="settings-inner">
+      <div class="setting-group" role="group" aria-label="Font family">
+        <span class="setting-label">Font</span>
+        <button type="button" class="pill-btn" data-font="sans" aria-pressed="true">Sans</button>
+        <button type="button" class="pill-btn" data-font="serif" aria-pressed="false">Serif</button>
+        <button type="button" class="pill-btn" data-font="mono" aria-pressed="false">Mono</button>
+      </div>
+      <div class="setting-group" role="group" aria-label="Font size">
+        <span class="setting-label">Size</span>
+        <button type="button" class="pill-btn" id="font-dec" aria-label="Decrease font size">A−</button>
+        <span id="font-size-value" class="setting-value">17px</span>
+        <button type="button" class="pill-btn" id="font-inc" aria-label="Increase font size">A+</button>
+      </div>
+      <div class="setting-group" role="group" aria-label="Line width">
+        <span class="setting-label">Width</span>
+        <button type="button" class="pill-btn" data-width="narrow" aria-pressed="false">Narrow</button>
+        <button type="button" class="pill-btn" data-width="medium" aria-pressed="true">Medium</button>
+        <button type="button" class="pill-btn" data-width="wide" aria-pressed="false">Wide</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="workspace" id="main-workspace">
+    <div class="drop-overlay" id="drop-overlay" hidden>
+      <div class="drop-card">
+        <p class="drop-title">Drop Markdown file to read</p>
+        <p class="drop-sub">.md, .markdown, .txt</p>
+      </div>
+    </div>
+
+    <div class="reader-layout" id="reader-layout">
+      <section class="editor-pane" id="editor-pane" hidden aria-label="Markdown editor">
+        <textarea id="markdown-editor" class="markdown-editor" spellcheck="true" placeholder="# Start writing Markdown..."></textarea>
+      </section>
+      <article id="markdown-output" class="markdown-body" aria-live="polite"></article>
+    </div>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
